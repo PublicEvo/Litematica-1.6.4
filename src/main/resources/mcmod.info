@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "litematica",
+    "name": "Litematica Legacy",
+    "description": "Client-side schematic preview and placement manager for Forge 1.6.4.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "authorList": ["masa", "Litematica Legacy port"],
+    "credits": "Original Litematica by masa"
+  }
+]

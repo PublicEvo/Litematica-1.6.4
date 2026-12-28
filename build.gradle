@@ -1,0 +1,151 @@
+import groovy.json.JsonSlurper
+
+buildscript {
+    repositories {
+        maven { url = 'https://repo.maven.apache.org/maven2' }
+        maven { url = 'https://maven.minecraftforge.net' }
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:1.0-SNAPSHOT'
+    }
+}
+
+apply plugin: 'forge'
+
+version = '0.1.0'
+group = 'fi.dy.masa'
+archivesBaseName = 'litematica-forge-1.6.4'
+
+minecraft {
+    version = '1.6.4-9.11.1.964'
+}
+
+sourceCompatibility = 1.6
+targetCompatibility = 1.6
+def modernClientJar = new File(System.getenv('APPDATA'), '.minecraft/versions/1.21.1/1.21.1.jar')
+def modernVersionJson = new File(System.getenv('APPDATA'), '.minecraft/versions/1.21.1/1.21.1.json')
+def modernRussianLanguage = null
+try {
+    def assetIndexId = new JsonSlurper().parse(modernVersionJson).assetIndex.id
+    def assetIndex = new JsonSlurper().parse(new File(System.getenv('APPDATA'), '.minecraft/assets/indexes/' + assetIndexId + '.json'))
+    def ruHash = assetIndex.objects['minecraft/lang/ru_ru.json'].hash
+    modernRussianLanguage = new File(System.getenv('APPDATA'), '.minecraft/assets/objects/' + ruHash.substring(0, 2) + '/' + ruHash)
+} catch (Exception ignored) {
+    // The English names bundled in the client remain a fallback for a partial install.
+}
+// The 1.21.1 asset index on this development installation contains this
+// verified object.  Keep it as a compatibility fallback for Gradle 1.8,
+// whose old JsonSlurper can fail while reading the modern index.
+if (modernRussianLanguage == null || !modernRussianLanguage.exists()) {
+    modernRussianLanguage = new File(System.getenv('APPDATA'), '.minecraft/assets/objects/60/60a1ad167564da41551049fd095dbb8ac650b610')
+}
+
+dependencies {
+    // Minecraft 1.6.4 already starts with Gson 2.2.x on its classpath.  This
+    // local entry only makes the same API visible to the legacy compiler.
+    compile files(new File(System.getenv('APPDATA'), '.minecraft/libraries/com/google/code/gson/gson/2.2.4/gson-2.2.4.jar'))
+}
+
+repositories {
+    ivy {
+        url new File(System.getenv('APPDATA'), '.minecraft/libraries')
+        layout 'pattern', {
+            artifact '[organisation]/[module]/[revision]/[artifact]-[revision](-[classifier]).[ext]'
+            ivy '[organisation]/[module]/[revision]/ivy-[revision].xml'
+        }
+    }
+    maven { url = 'https://repo.maven.apache.org/maven2' }
+    maven { url = 'https://maven.minecraftforge.net' }
+}
+
+configurations.all {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'net.sourceforge.argo' && details.requested.name == 'argo' && details.requested.version == '2.25') {
+            details.useTarget 'argo:argo:2.25_fixed'
+        }
+    }
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'mcversion', project.minecraft.version
+    from(sourceSets.main.resources.srcDirs) {
+        include 'mcmod.info'
+        expand 'version': project.version, 'mcversion': project.minecraft.version
+    }
+    from(sourceSets.main.resources.srcDirs) {
+        exclude 'mcmod.info'
+    }
+    // Embed modern block assets from the locally installed 1.21.1 client.
+    // Models and blockstates are needed for non-cubic geometry such as doors,
+    // trapdoors, stairs, fences and panes; texture paths are kept relative.
+    if (modernClientJar.exists()) {
+        from(zipTree(modernClientJar)) {
+            include 'assets/minecraft/textures/block/*.png'
+            include 'assets/minecraft/textures/block/**/*.png'
+            eachFile { details -> details.path = 'assets/litematica/textures/modern/' + details.path.substring('assets/minecraft/textures/block/'.length()) }
+            includeEmptyDirs = false
+        }
+        from(zipTree(modernClientJar)) {
+            include 'assets/minecraft/blockstates/*.json'
+            include 'assets/minecraft/models/block/*.json'
+            eachFile { details -> details.path = 'assets/litematica/' + details.path.substring('assets/minecraft/'.length()) }
+            includeEmptyDirs = false
+        }
+        // Modern block display names are used by the material list.  The old
+        // 1.6 client simply has no translation entries for later blocks.
+        from(zipTree(modernClientJar)) {
+            include 'assets/minecraft/lang/en_us.json'
+            eachFile { details -> details.path = 'assets/litematica/lang/en_us.json' }
+            includeEmptyDirs = false
+        }
+        if (modernRussianLanguage != null && modernRussianLanguage.exists()) {
+            from(modernRussianLanguage) {
+                eachFile { details -> details.path = 'assets/litematica/lang/ru_ru.json' }
+                includeEmptyDirs = false
+            }
+        }
+    }
+}
+
+/*
+ * Mojang's old launcher metadata is no longer supplied by ForgeGradle 1.0.
+ * The development client already installed on this computer is used instead.
+ */
+def mcHome = new File(System.getenv('APPDATA'), '.minecraft')
+def clientJar = new File(mcHome, 'versions/1.6.4/1.6.4.jar')
+def cachedServerJar = new File(gradle.gradleUserHomeDir, 'caches/minecraft/net/minecraft/minecraft_server/1.6.4/minecraft_server-1.6.4.jar')
+def versionJson = new File(mcHome, 'versions/1.6.4/1.6.4.json')
+def assetIndex = new File(mcHome, 'assets/indexes/legacy.json')
+def mcCache = new File(gradle.gradleUserHomeDir, 'caches/minecraft')
+
+afterEvaluate {
+    def client = tasks.findByName('downloadClient')
+    if (client != null) {
+        client.actions.clear()
+        client.doLast {
+            if (!clientJar.exists()) throw new GradleException('Install vanilla Minecraft 1.6.4 once before building.')
+            ant.copy(file: clientJar, tofile: new File(mcCache, 'net/minecraft/minecraft/1.6.4/minecraft-1.6.4.jar'), overwrite: true)
+        }
+    }
+    def server = tasks.findByName('downloadServer')
+    if (server != null) {
+        server.actions.clear()
+        server.doLast {
+            if (!cachedServerJar.exists()) throw new GradleException('Missing cached Minecraft 1.6.4 server jar required by legacy ForgeGradle.')
+        }
+    }
+    def assets = tasks.findByName('getAssetsIndex')
+    if (assets != null) {
+        assets.actions.clear()
+        assets.doLast {
+            if (assetIndex.exists()) {
+                ant.copy(file: assetIndex, tofile: new File(mcCache, 'assets/indexes/legacy.json'), overwrite: true)
+            }
+        }
+    }
+}

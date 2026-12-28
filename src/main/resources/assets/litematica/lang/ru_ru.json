@@ -1,0 +1,28 @@
+{
+  "block.minecraft.iron_block": "Железный блок",
+  "block.minecraft.gold_block": "Золотой блок",
+  "block.minecraft.mossy_stone_bricks": "Замшелые каменные кирпичи",
+  "block.minecraft.cracked_stone_bricks": "Потрескавшиеся каменные кирпичи",
+  "block.minecraft.chiseled_stone_bricks": "Резные каменные кирпичи",
+  "block.minecraft.stone_brick_slab": "Плита из каменного кирпича",
+  "block.minecraft.heavy_weighted_pressure_plate": "Большегрузная нажимная пластина",
+  "block.minecraft.cauldron": "Котёл",
+  "block.minecraft.water_cauldron": "Котёл с водой",
+  "block.minecraft.anvil": "Наковальня",
+  "block.minecraft.chipped_anvil": "Треснувшая наковальня",
+  "block.minecraft.damaged_anvil": "Повреждённая наковальня",
+  "block.minecraft.potted_cactus": "Кактус в горшке",
+  "block.minecraft.tripwire_hook": "Крюк",
+  "block.minecraft.fire": "Огонь",
+  "block.minecraft.mossy_cobblestone_wall": "Замшелая ограда",
+  "block.minecraft.detector_rail": "Рельсы с датчиком",
+  "block.minecraft.comparator": "Компаратор",
+  "block.minecraft.daylight_detector": "Датчик дневного света",
+  "block.minecraft.brown_mushroom_block": "Блок коричневого гриба",
+  "block.minecraft.light_gray_carpet": "Светло-серый ковёр",
+  "block.minecraft.redstone_torch": "Редстоуновый факел",
+  "block.minecraft.redstone_wall_torch": "Редстоуновый факел"
+  ,"block.minecraft.redstone_wire": "Редстоуновый провод"
+  ,"block.minecraft.jack_o_lantern": "Светильник Джека"
+  ,"block.minecraft.tripwire": "Нитка"
+}
